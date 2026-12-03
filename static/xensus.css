@@ -181,16 +181,18 @@ dl.meta dd {
     --color-danger-hover: #8c1d17;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         --color-danger: #d65f54;
         --color-danger-hover: #e58379;
     }
 }
 
-[data-theme="dark"] {
-    --color-danger: #d65f54;
-    --color-danger-hover: #e58379;
+@media screen {
+    [data-theme="dark"] {
+        --color-danger: #d65f54;
+        --color-danger-hover: #e58379;
+    }
 }
 
 /* The disable/enable toggle sits at the bottom of the detail page,
