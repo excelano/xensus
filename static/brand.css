@@ -55,8 +55,8 @@
     --shadow-md: 0 4px 12px rgba(0,0,0,0.11);
 }
 
-/* Dark mode — system preference */
-@media (prefers-color-scheme: dark) {
+/* Dark mode — system preference (screen only; print always uses light) */
+@media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         --color-bg: #151117;
         --color-surface: #221d25;
@@ -74,21 +74,23 @@
     }
 }
 
-/* Dark mode — manual override */
-[data-theme="dark"] {
-    --color-bg: #151117;
-    --color-surface: #221d25;
-    --color-text: #ebe9ec;
-    --color-text-muted: #9a91a1;
-    --color-border: #393041;
-    --color-accent: #814da8;
-    --color-accent-hover: #b799cd;
-    --color-highlight: #5cbf80;
-    --color-highlight-hover: #a2dab7;
-    --color-nav-bg: #0b0014;
-    --color-nav-text: #ebebeb;
-    --shadow:    0 1px 3px rgba(0,0,0,0.4);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+/* Dark mode — manual override (screen only) */
+@media screen {
+    [data-theme="dark"] {
+        --color-bg: #151117;
+        --color-surface: #221d25;
+        --color-text: #ebe9ec;
+        --color-text-muted: #9a91a1;
+        --color-border: #393041;
+        --color-accent: #814da8;
+        --color-accent-hover: #b799cd;
+        --color-highlight: #5cbf80;
+        --color-highlight-hover: #a2dab7;
+        --color-nav-bg: #0b0014;
+        --color-nav-text: #ebebeb;
+        --shadow:    0 1px 3px rgba(0,0,0,0.4);
+        --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+    }
 }
 
 /* Light mode — manual override */
