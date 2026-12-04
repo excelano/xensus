@@ -1,8 +1,8 @@
 # Xensus
 
-Identity registry for Microsoft 365 tenants. Hand out canonical, never-reused person IDs across HR, contractor, vendor, and account systems — without trying to be the master of any of them.
+Identity registry for Microsoft 365 tenants. Hand out canonical, never-reused person IDs across HR, contractor, vendor, and account systems, without trying to be the master of any of them.
 
-Most organizations have people in five places and a single source of truth in none of them. HR tracks employees and some contractors. FieldGlass tracks staffing-vendor contractors but not all of them. Consultants are tracked nowhere. MSP-managed staff need system access but live in no corporate registry. Five years of trying to anoint one existing system as the master usually fails, because no source system's actual job is to track "everyone in the organization's orbit" — each owner backs out the moment scope exceeds their mandate. Xensus is the smallest thing that fills that gap: a registry whose only job is to assign a permanent ID to each person and record where that person shows up.
+Most organizations have people in five places and a single source of truth in none of them. HR tracks employees and some contractors. FieldGlass tracks staffing-vendor contractors but not all of them. Consultants are tracked nowhere. MSP-managed staff need system access but live in no corporate registry. Five years of trying to anoint one existing system as the master usually fails, because no source system's actual job is to track "everyone in the organization's orbit." Each owner backs out the moment scope exceeds their mandate. Xensus is the smallest thing that fills that gap: a registry whose only job is to assign a permanent ID to each person and record where that person shows up.
 
 ## What it does
 
@@ -15,33 +15,33 @@ Xensus is a self-hosted registry that:
 
 It does **not**:
 
-- Sync data from source systems — that's integration work, and it's deliberately out of scope
-- Enforce uniqueness or deduplicate — the registry records what stewards assert and doesn't second-guess them
+- Sync data from source systems (that's integration work, and it's deliberately out of scope)
+- Enforce uniqueness or deduplicate: the registry records what stewards assert and doesn't second-guess them
 - Replace your HR system, AD, FieldGlass, or any source system
 
 The goal is to be the smallest possible thing that solves the "we have people in five places and no single source of truth" problem without trying to *be* the source of truth for any one of those places.
 
 ## How it works
 
-Xensus is built on one principle: stewards assert, and Xensus records. It is permissive by design. It does not try to decide who is real or merge records that look alike; it keeps a faithful, audited account of what the people responsible for the registry have stated. That makes it useful in exactly the situation where stricter tools fail — when the truth is genuinely messy and lives across systems that disagree.
+Xensus is built on one principle: stewards assert, and Xensus records. It is permissive by design. It does not try to decide who is real or merge records that look alike; it keeps a faithful, audited account of what the people responsible for the registry have stated. That makes it useful in the situation where stricter tools fail: when the truth is genuinely messy and lives across systems that disagree.
 
-Every person gets a permanent integer ID, serialized everywhere as `X-000123`. IDs are never reused: people are immortal in the registry, there is no delete, and the underlying key is `AUTOINCREMENT` so a retired ID can never come back attached to someone else. An association links a person to a system and carries the foreign identifier that system knows them by — an employee number in Workday, a `sAMAccountName` in Active Directory, a worker ID in FieldGlass. Duplicate associations are allowed on purpose: if a steward records the same person in the same system twice, that is recorded rather than rejected, because the registry's job is to capture assertions, not to overrule them.
+Every person gets a permanent integer ID, serialized everywhere as `X-000123`. IDs are never reused: people are immortal in the registry, there is no delete, and the underlying key is `AUTOINCREMENT` so a retired ID can never come back attached to someone else. An association links a person to a system and carries the foreign identifier that system knows them by: an employee number in Workday, a `sAMAccountName` in Active Directory, a worker ID in FieldGlass. Duplicate associations are allowed on purpose: if a steward records the same person in the same system twice, that is recorded rather than rejected, because the registry's job is to capture assertions, not to overrule them.
 
-Systems and stewards are never hard-deleted either, only deactivated reversibly. A system can be *disabled* (a toggle that drops it from the active list but keeps its history reachable) and re-enabled later. A steward can be *demoted* and, if needed, promoted again. Associations are the one thing that is truly removed — but the removal itself is written to the audit log with the foreign identifier intact, so the trail survives even when the join row does not.
+Systems and stewards are never hard-deleted either, only deactivated reversibly. A system can be *disabled* (a toggle that drops it from the active list but keeps its history reachable) and re-enabled later. A steward can be *demoted* and, if needed, promoted again. Associations are the one thing that is truly removed, but the removal itself is written to the audit log with the foreign identifier intact, so the trail survives even when the join row does not.
 
-Every write — create, rename, associate, remove, disable, promote — is recorded in an immutable audit log within the same database transaction as the change itself, stamped with the acting user's identity. Nothing mutates the registry without leaving a record of who did it and when.
+Every write (create, rename, associate, remove, disable, promote) is recorded in an immutable audit log within the same database transaction as the change itself, stamped with the acting user's identity. Nothing mutates the registry without leaving a record of who did it and when.
 
-Authentication runs entirely through your own Microsoft Entra tenant over OpenID Connect; Xensus never calls Microsoft Graph and reads nothing beyond the sign-in token. The first person to sign in to a fresh deployment binds it to their tenant permanently and becomes its first steward. That binding is one-way: tokens from any other tenant are rejected before any session is created. From then on, stewards can make changes and any signed-in member of the tenant can read the registry — though you can lock individual read surfaces to stewards too (see [Restricting reads to stewards](#restricting-reads-to-stewards)).
+Authentication runs entirely through your own Microsoft Entra tenant over OpenID Connect; Xensus never calls Microsoft Graph and reads nothing beyond the sign-in token. The first person to sign in to a fresh deployment binds it to their tenant permanently and becomes its first steward. That binding is one-way: tokens from any other tenant are rejected before any session is created. From then on, stewards can make changes and any signed-in member of the tenant can read the registry, though you can lock individual read surfaces to stewards too (see [Restricting reads to stewards](#restricting-reads-to-stewards)).
 
 ## A first session
 
 A new deployment starts empty. The first steward signs in at the deployment's URL, which hands off to the Microsoft sign-in page; on return, Xensus binds the tenant and records the bootstrap in the audit log. The Persons page greets the first steward with a short welcome panel that explains the two-step setup and then clears itself for good once any data exists.
 
-The natural order is systems first, then people. On the **Systems** page, a steward adds the source systems worth tracking — Workday, Active Directory, FieldGlass — each by name. On the **Persons** page, adding a person mints the next permanent ID; the name is optional, because sometimes all you have at first is "whoever owns employee #12345." Opening a person's detail page, the steward links them to each system they appear in and records the foreign identifier for that system. The person now reads at a glance as one identity spanning Workday, AD, and FieldGlass, with the foreign IDs that tie them together.
+The natural order is systems first, then people. On the **Systems** page, a steward adds the source systems worth tracking (Workday, Active Directory, FieldGlass), each by name. On the **Persons** page, adding a person mints the next permanent ID; the name is optional, because sometimes all you have at first is "whoever owns employee #12345." Opening a person's detail page, the steward links them to each system they appear in and records the foreign identifier for that system. The person now reads at a glance as one identity spanning Workday, AD, and FieldGlass, with the foreign IDs that tie them together.
 
-From there it is a working registry. The search box on each list filters by name. A person or system detail page shows its full audit history on demand. The **Audit** page is a filterable, newest-first timeline of every change across the registry, narrowable by entity type, actor, and date range. Any list exports to CSV, and a steward can pull the entire registry — persons, systems, associations, stewards, and the audit log — as a single zip of CSVs from the footer link or `GET /api/v1/export`.
+From there it is a working registry. The search box on each list filters by name. A person or system detail page shows its full audit history on demand. The **Audit** page is a filterable, newest-first timeline of every change across the registry, narrowable by entity type, actor, and date range. Any list exports to CSV, and a steward can pull the entire registry (persons, systems, associations, stewards, and the audit log) as a single zip of CSVs from the footer link or `GET /api/v1/export`.
 
-Stewardship passes by invitation. A steward promotes a colleague by UPN; the invitation waits in a pending queue and is claimed automatically the first time that person signs in, at which point they become a steward and both events land in the audit log. A steward cannot remove themselves — the registry insists on a successor — so a deployment can never be left with no one able to maintain it.
+Stewardship passes by invitation. A steward promotes a colleague by UPN; the invitation waits in a pending queue and is claimed automatically the first time that person signs in, at which point they become a steward and both events land in the audit log. A steward cannot remove themselves (the registry insists on a successor), so a deployment can never be left with no one able to maintain it.
 
 ## Install
 
@@ -77,8 +77,8 @@ sudo install -m 0755 xensus /usr/local/bin/xensus
 
 ### From source
 
-With a Go toolchain — `go.mod` names the version it needs, and Go fetches that
-toolchain automatically if yours is older:
+With a Go toolchain (`go.mod` names the version it needs, and Go fetches that
+toolchain automatically if yours is older):
 
 ```sh
 go install github.com/excelano/xensus@latest
@@ -88,7 +88,7 @@ Confirm any install with `xensus --version`.
 
 ## Configuration
 
-Xensus is configured entirely through environment variables — there is no config file, which means one less thing to forget when running under `systemd` or a container runtime. Before the server can do anything beyond serving `/health`, it needs a Microsoft Entra app registration and a handful of variables.
+Xensus is configured entirely through environment variables. There is no config file, which means one less thing to forget when running under `systemd` or a container runtime. Before the server can do anything beyond serving `/health`, it needs a Microsoft Entra app registration and a handful of variables.
 
 ### Register an Entra application
 
@@ -97,8 +97,8 @@ Each Xensus deployment uses its own Entra app registration, owned by the tenant 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to **Applications → App registrations → New registration**.
 2. Give it a name (for example, `Xensus`). Under **Supported account types**, choose **Accounts in this organizational directory only** (single tenant).
 3. Under **Redirect URI**, select **Web** and enter your deployment's callback URL: `https://xensus.example.com/auth/callback`. This must exactly match `XENSUS_OIDC_REDIRECT_URL`.
-4. Register the application, then copy the **Application (client) ID** from the overview page — this is `XENSUS_OIDC_CLIENT_ID`.
-5. Go to **Certificates & secrets → New client secret**, create one, and copy its **Value** immediately (it is shown only once) — this is `XENSUS_OIDC_CLIENT_SECRET`.
+4. Register the application, then copy the **Application (client) ID** from the overview page. This is `XENSUS_OIDC_CLIENT_ID`.
+5. Go to **Certificates & secrets → New client secret**, create one, and copy its **Value** immediately (it is shown only once). This is `XENSUS_OIDC_CLIENT_SECRET`.
 6. No API permissions are required. Xensus uses only the standard OpenID Connect scopes (`openid`, `profile`, `email`) and does not call Microsoft Graph, so there is nothing to consent to beyond sign-in.
 
 ### Environment variables
@@ -110,7 +110,7 @@ Each Xensus deployment uses its own Entra app registration, owned by the tenant 
 | `XENSUS_OIDC_CLIENT_SECRET` | For sign-in | — | The Entra client secret value. |
 | `XENSUS_OIDC_REDIRECT_URL` | For sign-in | — | The callback URL, matching the redirect URI registered in Entra (e.g. `https://xensus.example.com/auth/callback`). |
 | `XENSUS_LISTEN` | No | `:8080` | Listen address, as `host:port` or `:port`. Bind to `127.0.0.1:8080` when running behind a reverse proxy. |
-| `XENSUS_SESSION_KEY` | Recommended | random per start | Base64-encoded 32-byte key for encrypting session cookies. If unset, Xensus generates one at startup and warns — every active session is then invalidated on restart. |
+| `XENSUS_SESSION_KEY` | Recommended | random per start | Base64-encoded 32-byte key for encrypting session cookies. If unset, Xensus generates one at startup and warns, and every active session is then invalidated on restart. |
 | `XENSUS_TRUST_PROXY` | No | `false` | Set to `true` behind a TLS-terminating reverse proxy so Xensus honors `X-Forwarded-Proto` when deciding whether to mark cookies `Secure`. |
 | `XENSUS_STEWARD_ONLY` | No | all open | Comma-separated list of read surfaces to restrict to stewards. See below. |
 
@@ -260,7 +260,7 @@ All state lives in one SQLite database at `$XENSUS_DATA_DIR/xensus.sqlite`. Beca
 sqlite3 /var/lib/xensus/xensus.sqlite ".backup '/var/backups/xensus-$(date +%F).sqlite'"
 ```
 
-Or stop the service and copy the file directly. To restore, stop Xensus, replace `xensus.sqlite` (and remove any stale `-wal`/`-shm` sidecars), and start it again. There is nothing else to back up — the tenant binding, stewards, registry, and full audit history are all in that one file.
+Or stop the service and copy the file directly. To restore, stop Xensus, replace `xensus.sqlite` (and remove any stale `-wal`/`-shm` sidecars), and start it again. There is nothing else to back up: the tenant binding, stewards, registry, and full audit history are all in that one file.
 
 ## License
 

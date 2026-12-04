@@ -6,4 +6,4 @@ The rules are simple. Never edit a migration that has already shipped. Never reo
 
 `modernc.org/sqlite`'s DDL isn't fully transactional the way Postgres DDL is, so a migration that fails midway can leave the database in a partially-applied state. Keep each migration small and recover-friendly: prefer multiple narrow migrations over one sprawling one. The initial migration (`0001_initial.sql`) is necessarily large because it lays down the initial schema; everything that follows should be smaller.
 
-To inspect a running Xensus database directly, point the `sqlite3` CLI at `$XENSUS_DATA_DIR/xensus.sqlite` — the schema is plain SQL and small enough to read in one sitting.
+To inspect a running Xensus database directly, point the `sqlite3` CLI at `$XENSUS_DATA_DIR/xensus.sqlite`. The schema is plain SQL and small enough to read in one sitting.
